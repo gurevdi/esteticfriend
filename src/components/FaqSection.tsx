@@ -2,24 +2,29 @@
 
 import { useState } from "react";
 import type { FaqDTO } from "@/lib/catalog";
+import type { HomeSectionsConfig } from "@/lib/home-sections";
 
-export function FaqSection({ items }: { items: FaqDTO[] }) {
+export function FaqSection({
+  items,
+  sections,
+}: {
+  items: FaqDTO[];
+  sections: HomeSectionsConfig;
+}) {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   if (!items.length) return null;
+  const copy = sections.faq;
 
   return (
     <section className="faq-section">
       <div className="faq-section__layout">
         <div className="faq-section__intro">
-          <p className="section-kicker">FAQ</p>
-          <h2 className="section-title mt-3">Частые вопросы</h2>
-          <p className="faq-section__lead">
-            Коротко о выборе оборудования, работе с дистрибьютором и сервисе после покупки.
-            Если не нашли ответ — напишите нам, подскажем по вашей задаче.
-          </p>
+          <p className="section-kicker">{copy.kicker}</p>
+          <h2 className="section-title mt-3">{copy.title}</h2>
+          <p className="faq-section__lead">{copy.lead}</p>
           <a href="/#consult" className="btn-outline faq-section__cta">
-            Задать вопрос
+            {copy.cta}
           </a>
         </div>
 

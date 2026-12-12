@@ -1,21 +1,31 @@
 import Image from "next/image";
 import type { AdvantageDTO } from "@/lib/catalog";
 import { SITE } from "@/lib/content";
+import {
+  resolveAdvantageTitle,
+  type HomeSectionsConfig,
+} from "@/lib/home-sections";
 
-export function Advantages({ items }: { items: AdvantageDTO[] }) {
+export function Advantages({
+  items,
+  sections,
+}: {
+  items: AdvantageDTO[];
+  sections: HomeSectionsConfig;
+}) {
   if (!items.length) return null;
+  const copy = sections.advantages;
 
   return (
     <section className="advantages">
       <div className="advantages__head">
         <div>
-          <p className="section-kicker">Преимущества компании</p>
-          <h2 className="section-title mt-3">Почему выбирают {SITE.name}</h2>
+          <p className="section-kicker">{copy.kicker}</p>
+          <h2 className="section-title mt-3">
+            {resolveAdvantageTitle(copy.title, SITE.name)}
+          </h2>
         </div>
-        <p className="advantages__lead">
-          Сервис, обучение и условия сотрудничества — всё, что нужно, чтобы оборудование
-          работало на результат с первого дня.
-        </p>
+        <p className="advantages__lead">{copy.lead}</p>
       </div>
 
       <div className="advantages__media">

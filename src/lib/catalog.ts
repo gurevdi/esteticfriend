@@ -1,3 +1,4 @@
+import { unstable_noStore as noStore } from "next/cache";
 import {
   ADVANTAGES,
   BRANDS,
@@ -48,6 +49,7 @@ export type FaqDTO = {
 export type BrandsSectionConfig = {
   kicker: string;
   title: string;
+  pageTitle: string;
   lead: string;
   cta: string;
   ctaHref: string;
@@ -56,7 +58,8 @@ export type BrandsSectionConfig = {
 
 const DEFAULT_BRANDS_SECTION: BrandsSectionConfig = {
   kicker: "",
-  title: "Партнеры нашей компании",
+  title: "Партнеры компании",
+  pageTitle: "Партнеры нашей компании",
   lead: "Работаем с проверенными заводами и по запросу предоставляем документы на оборудование.",
   cta: "Смотреть сертификаты",
   ctaHref: "/certificates",
@@ -520,6 +523,7 @@ export async function getPage(slug: string) {
 }
 
 export async function getSettings(): Promise<Record<string, string>> {
+  noStore();
   if (!(await dbAvailable())) return {};
   const rows = await prisma.siteSetting.findMany();
   return Object.fromEntries(rows.map((r) => [r.key, r.value]));
@@ -650,6 +654,7 @@ export async function getBrandsSectionConfig(): Promise<BrandsSectionConfig> {
         ? settings.brandsKicker
         : DEFAULT_BRANDS_SECTION.kicker,
     title: settings.brandsTitle || DEFAULT_BRANDS_SECTION.title,
+    pageTitle: settings.brandsPageTitle || DEFAULT_BRANDS_SECTION.pageTitle,
     lead: settings.brandsLead || DEFAULT_BRANDS_SECTION.lead,
     cta: settings.brandsCta || DEFAULT_BRANDS_SECTION.cta,
     ctaHref: settings.brandsCtaHref || DEFAULT_BRANDS_SECTION.ctaHref,

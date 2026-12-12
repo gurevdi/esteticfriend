@@ -1,7 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
+import type { HomeSectionsConfig } from "@/lib/home-sections";
 
-export function CatalogCta() {
+export function CatalogCta({ sections }: { sections: HomeSectionsConfig }) {
+  const cta = sections.catalogCta;
+
   return (
     <section className="catalog-cta">
       <div className="catalog-cta__media" aria-hidden>
@@ -18,12 +21,10 @@ export function CatalogCta() {
 
       <div className="catalog-cta__content container-shell">
         <div className="catalog-cta__copy">
-          <h2 className="catalog-cta__title">Аппараты для косметологии</h2>
-          <p className="catalog-cta__text">
-            Более 1000 специалистов уже выбрали нас. Присоединяйтесь к успеху!
-          </p>
-          <Link href="/catalog" className="btn-primary catalog-cta__btn">
-            Перейти в каталог
+          <h2 className="catalog-cta__title">{cta.title}</h2>
+          <p className="catalog-cta__text">{cta.text}</p>
+          <Link href={cta.href || "/catalog"} className="btn-primary catalog-cta__btn">
+            {cta.cta}
           </Link>
         </div>
       </div>

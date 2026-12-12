@@ -4,15 +4,26 @@ import Link from "next/link";
 import { LeadForm } from "@/components/LeadForm";
 import { useYandexVideoBg } from "@/hooks/useYandexVideoBg";
 import type { SiteInfo } from "@/lib/catalog";
+import type { HomeSectionsConfig } from "@/lib/home-sections";
 
 const CONSULT_SOURCES = {
   webm: "/about/company.webm",
   mp4: "/about/company.mp4",
 } as const;
 
-export function ConsultSection({ site }: { site: SiteInfo }) {
+export function ConsultSection({
+  site,
+  sections,
+}: {
+  site: SiteInfo;
+  sections: HomeSectionsConfig;
+}) {
   const { videoRef, canvasRef, useCanvas, hideVideo, hideCanvas, hidePoster } =
     useYandexVideoBg(CONSULT_SOURCES);
+  const titleLines = sections.consult.title
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
 
   return (
     <section id="consult" className="consult">
@@ -49,17 +60,13 @@ export function ConsultSection({ site }: { site: SiteInfo }) {
 
       <div className="consult__layout">
         <div className="consult__intro">
-          <p className="consult__kicker">Свяжитесь с нами</p>
+          <p className="consult__kicker">{sections.consult.kicker}</p>
           <h2 className="consult__title">
-            <span>Оставьте заявку</span>
-            <span>— подготовим лучшее</span>
-            <span>коммерческое предложение</span>
-            <span>под ваши цели</span>
+            {titleLines.map((line) => (
+              <span key={line}>{line}</span>
+            ))}
           </h2>
-          <p className="consult__text">
-            Менеджер ответит в ближайшее время и подберёт аппарат под задачи вашего
-            салона или клиники.
-          </p>
+          <p className="consult__text">{sections.consult.text}</p>
 
           <div className="consult__contacts">
             <a href={site.phoneHref} className="consult__contact">
@@ -77,7 +84,7 @@ export function ConsultSection({ site }: { site: SiteInfo }) {
           </div>
 
           <Link href="/catalog" className="consult__catalog">
-            Смотреть каталог →
+            {sections.consult.catalogCta}
           </Link>
         </div>
 

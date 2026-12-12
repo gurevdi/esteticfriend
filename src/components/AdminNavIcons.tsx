@@ -58,6 +58,14 @@ export function AdminNavIcon({ href }: { href: string }) {
           <path d="M8.5 15.5v2.2" />
         </Shell>
       );
+    case "/admin/sections":
+      return (
+        <Shell>
+          <path d="M5 7h14" />
+          <path d="M5 12h10" />
+          <path d="M5 17h12" />
+        </Shell>
+      );
     case "/admin/faq":
       return (
         <Shell>

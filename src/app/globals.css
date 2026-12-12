@@ -4992,6 +4992,7 @@ a.contact-sheet__option {
   z-index: 58;
   display: grid;
   place-items: center;
+  box-sizing: border-box;
   width: 6.5rem;
   height: 6.5rem;
   padding: 0;
@@ -4999,6 +5000,7 @@ a.contact-sheet__option {
   border-radius: 999px;
   background: var(--ask-fab-bg);
   color: var(--navy-ink);
+  line-height: 0;
   box-shadow:
     0 14px 34px rgba(53, 68, 89, 0.12),
     inset 0 1px 0 rgba(255, 255, 255, 0.35);
@@ -5054,6 +5056,9 @@ body:has(.scroll-top.is-visible) .ask-fab {
 }
 
 .ask-fab__icon {
+  position: absolute;
+  top: 50%;
+  left: 50%;
   display: grid;
   place-items: center;
   width: 2.45rem;
@@ -5062,9 +5067,12 @@ body:has(.scroll-top.is-visible) .ask-fab {
   background: var(--ask-fab-icon-bg);
   color: var(--navy-ink);
   box-shadow: 0 4px 12px rgba(53, 68, 89, 0.1);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
 }
 
 .ask-fab__icon-svg {
+  display: block;
   width: 1.55rem;
   height: 1.55rem;
 }

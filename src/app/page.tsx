@@ -20,38 +20,50 @@ import {
   getPromos,
   getSiteInfo,
 } from "@/lib/catalog";
+import { getHomeSections } from "@/lib/home-sections";
 
 export default async function HomePage() {
-  const [categories, hits, site, faqs, brands, brandsSection, advantages, promos, slides] =
-    await Promise.all([
-      getCategories(),
-      getProducts({ isHit: true, take: 12 }),
-      getSiteInfo(),
-      getFaqs(),
-      getBrands(),
-      getBrandsSectionConfig(),
-      getAdvantages(),
-      getPromos(),
-      getHeroSlides(),
-    ]);
+  const [
+    categories,
+    hits,
+    site,
+    faqs,
+    brands,
+    brandsSection,
+    advantages,
+    promos,
+    slides,
+    sections,
+  ] = await Promise.all([
+    getCategories(),
+    getProducts({ isHit: true, take: 12 }),
+    getSiteInfo(),
+    getFaqs(),
+    getBrands(),
+    getBrandsSectionConfig(),
+    getAdvantages(),
+    getPromos(),
+    getHeroSlides(),
+    getHomeSections(),
+  ]);
 
   return (
     <>
       <Hero site={site} />
-      <HeroSlider slides={slides} />
+      <HeroSlider slides={slides} heading={sections.promoSlider.heading} />
       <PromoBanners promos={promos} />
-      <CatalogCta />
+      <CatalogCta sections={sections} />
 
       <section className="section-pad hits-section">
         <HitsSlider products={hits} />
       </section>
 
-      <CategoryShowcase categories={categories} />
+      <CategoryShowcase categories={categories} sections={sections} />
       <BrandsSection brands={brands} config={brandsSection} />
-      <FaqSection items={faqs} />
-      <Advantages items={advantages} />
-      <CompanyVideo site={site} />
-      <ConsultSection site={site} />
+      <FaqSection items={faqs} sections={sections} />
+      <Advantages items={advantages} sections={sections} />
+      <CompanyVideo site={site} sections={sections} />
+      <ConsultSection site={site} sections={sections} />
     </>
   );
 }

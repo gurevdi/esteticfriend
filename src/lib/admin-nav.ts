@@ -24,6 +24,7 @@ export const ADMIN_SECTIONS: AdminNavSection[] = [
     label: "Главная",
     items: [
       { href: "/admin/home", label: "Герой" },
+      { href: "/admin/sections", label: "Тексты блоков" },
       { href: "/admin/slides", label: "Слайды" },
       { href: "/admin/promos", label: "Промо" },
       { href: "/admin/faq", label: "FAQ" },

@@ -1,20 +1,25 @@
 import Link from "next/link";
 import type { CategoryDTO } from "@/lib/content";
+import type { HomeSectionsConfig } from "@/lib/home-sections";
 
-export function CategoryShowcase({ categories }: { categories: CategoryDTO[] }) {
+export function CategoryShowcase({
+  categories,
+  sections,
+}: {
+  categories: CategoryDTO[];
+  sections: HomeSectionsConfig;
+}) {
   const tiles = categories.filter((c) => c.slug !== "novinki");
+  const copy = sections.categories;
 
   return (
     <section className="category-showcase section-pad">
       <div className="category-showcase__head">
         <div>
-          <p className="section-kicker">Каталог</p>
-          <h2 className="section-title mt-3">Категории аппаратов</h2>
+          <p className="section-kicker">{copy.kicker}</p>
+          <h2 className="section-title mt-3">{copy.title}</h2>
         </div>
-        <p className="category-showcase__lead">
-          Выберите направление — от эпиляции и SMAS до RF и комбайнов для лица и
-          тела.
-        </p>
+        <p className="category-showcase__lead">{copy.lead}</p>
       </div>
 
       <ol className="category-showcase__list" aria-label="Категории каталога">
@@ -38,7 +43,7 @@ export function CategoryShowcase({ categories }: { categories: CategoryDTO[] }) 
 
       <div className="category-showcase__foot">
         <Link href="/catalog" className="btn-primary">
-          Весь каталог
+          {copy.cta}
         </Link>
       </div>
     </section>

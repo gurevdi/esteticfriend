@@ -88,14 +88,23 @@ export function AskQuestionFab({ contactWidget }: { contactWidget: ContactWidget
         </span>
 
         <span className="ask-fab__icon" aria-hidden>
-          <svg viewBox="0 0 24 24" className="ask-fab__icon-svg">
-            <path
-              d="M6.5 8.5h11a2 2 0 0 1 2 2v5.5a2 2 0 0 1-2 2h-6.2l-3.8 2.6V18.5a2 2 0 0 1-2-2v-5.5a2 2 0 0 1 2-2Z"
-              fill="currentColor"
+          <svg viewBox="0 0 24 24" className="ask-fab__icon-svg" aria-hidden>
+            <circle
+              cx="12"
+              cy="12"
+              r="8.15"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
             />
-            <circle cx="9.5" cy="13.25" r="0.85" fill="var(--ask-fab-icon-bg)" />
-            <circle cx="12" cy="13.25" r="0.85" fill="var(--ask-fab-icon-bg)" />
-            <circle cx="14.5" cy="13.25" r="0.85" fill="var(--ask-fab-icon-bg)" />
+            <path
+              d="M9.55 9.45a2.55 2.55 0 1 1 3.7 2.25c-.78.45-1.25 1-1.25 1.9"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+            />
+            <circle cx="12" cy="16.55" r="1.05" fill="currentColor" />
           </svg>
         </span>
       </button>

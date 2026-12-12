@@ -357,6 +357,7 @@ export async function deleteBrand(id: string) {
 export async function saveBrandsSectionContent(input: {
   kicker: string;
   title: string;
+  pageTitle: string;
   lead: string;
   cta: string;
   ctaHref: string;
@@ -366,6 +367,7 @@ export async function saveBrandsSectionContent(input: {
   const pairs: Array<[string, string]> = [
     ["brandsKicker", input.kicker.trim()],
     ["brandsTitle", input.title.trim()],
+    ["brandsPageTitle", input.pageTitle.trim()],
     ["brandsLead", input.lead.trim()],
     ["brandsCta", input.cta.trim()],
     ["brandsCtaHref", input.ctaHref.trim()],
@@ -565,6 +567,44 @@ export async function saveHomeContent(input: Record<string, string>) {
     }
   }
   revalidatePath("/");
+  revalidatePath("/admin/home");
+  revalidatePath("/admin/settings");
+  return { ok: true as const };
+}
+
+export async function saveHomeSectionsContent(input: {
+  sections: import("@/lib/home-sections").HomeSectionsConfig;
+  phone?: string;
+  email?: string;
+  cities?: string;
+}) {
+  await assertAdmin();
+  const { HOME_SECTIONS_KEY, parseHomeSections } = await import("@/lib/home-sections");
+  const sections = parseHomeSections(JSON.stringify(input.sections));
+
+  await prisma.siteSetting.upsert({
+    where: { key: HOME_SECTIONS_KEY },
+    update: { value: JSON.stringify(sections) },
+    create: { key: HOME_SECTIONS_KEY, value: JSON.stringify(sections) },
+  });
+
+  if (input.phone !== undefined || input.email !== undefined || input.cities !== undefined) {
+    const contactEntries: Array<[string, string]> = [];
+    if (input.phone !== undefined) contactEntries.push(["phone", input.phone.trim()]);
+    if (input.email !== undefined) contactEntries.push(["email", input.email.trim()]);
+    if (input.cities !== undefined) contactEntries.push(["cities", input.cities.trim()]);
+    for (const [key, value] of contactEntries) {
+      await prisma.siteSetting.upsert({
+        where: { key },
+        update: { value },
+        create: { key, value },
+      });
+    }
+  }
+
+  revalidatePath("/");
+  revalidatePath("/contacts");
+  revalidatePath("/admin/sections");
   revalidatePath("/admin/home");
   revalidatePath("/admin/settings");
   return { ok: true as const };

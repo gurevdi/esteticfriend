@@ -21,7 +21,7 @@ export default async function BrandsPage() {
           <p className="section-kicker">{section.kicker}</p>
         ) : null}
         <h1 className={`section-title uppercase${section.kicker.trim() ? " mt-3" : ""}`}>
-          {section.title}
+          {section.pageTitle}
         </h1>
         <p className="page__lead">{section.lead}</p>
       </header>

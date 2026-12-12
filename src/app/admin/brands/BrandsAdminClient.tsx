@@ -81,6 +81,7 @@ export function BrandsAdminClient({
     await saveBrandsSectionContent({
       kicker: String(fd.get("kicker") || ""),
       title: String(fd.get("title") || ""),
+      pageTitle: String(fd.get("pageTitle") || ""),
       lead: String(fd.get("lead") || ""),
       cta: String(fd.get("cta") || ""),
       ctaHref: String(fd.get("ctaHref") || ""),
@@ -126,7 +127,7 @@ export function BrandsAdminClient({
 
           <div className="admin-modal-form__row">
             <label className="admin-field">
-              <span>Подпись</span>
+              <span>Подпись на главной</span>
               <input
                 name="kicker"
                 className="input-field"
@@ -134,7 +135,7 @@ export function BrandsAdminClient({
               />
             </label>
             <label className="admin-field">
-              <span>Заголовок</span>
+              <span>Заголовок на главной</span>
               <input
                 name="title"
                 className="input-field"
@@ -142,6 +143,15 @@ export function BrandsAdminClient({
               />
             </label>
           </div>
+
+          <label className="admin-field">
+            <span>Заголовок страницы /brands</span>
+            <input
+              name="pageTitle"
+              className="input-field"
+              defaultValue={section.pageTitle}
+            />
+          </label>
 
           <label className="admin-field">
             <span>Описание</span>

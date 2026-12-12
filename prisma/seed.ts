@@ -266,7 +266,8 @@ async function main() {
     ["heroCtaPrimary", "Перейти в каталог"],
     ["heroCtaSecondary", "Получить консультацию"],
     ["brandsKicker", ""],
-    ["brandsTitle", "Партнеры нашей компании"],
+    ["brandsTitle", "Партнеры компании"],
+    ["brandsPageTitle", "Партнеры нашей компании"],
     [
       "brandsLead",
       "Работаем с проверенными заводами и по запросу предоставляем документы на оборудование.",

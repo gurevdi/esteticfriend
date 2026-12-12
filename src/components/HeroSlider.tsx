@@ -7,7 +7,13 @@ import type { HeroSlideDTO } from "@/lib/catalog";
 
 const INTERVAL_MS = 7000;
 
-export function HeroSlider({ slides }: { slides: HeroSlideDTO[] }) {
+export function HeroSlider({
+  slides,
+  heading = "Специальные предложения",
+}: {
+  slides: HeroSlideDTO[];
+  heading?: string;
+}) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const touchX = useRef<number | null>(null);
@@ -49,7 +55,7 @@ export function HeroSlider({ slides }: { slides: HeroSlideDTO[] }) {
       }}
     >
       <div className="promo-slider__head">
-        <h2 className="promo-slider__heading">Специальные предложения</h2>
+        <h2 className="promo-slider__heading">{heading}</h2>
       </div>
 
       <div className="promo-slider__track" role="list">

@@ -7,6 +7,7 @@ import { saveHomeContent } from "@/actions/admin";
 import { AdminModal } from "@/components/AdminModal";
 
 const RELATED = [
+  { href: "/admin/sections", title: "Тексты блоков", text: "Заголовки секций, факты, консультация, CTA" },
   { href: "/admin/slides", title: "Слайды", text: "Карусель акций" },
   { href: "/admin/promos", title: "Промо", text: "Баннеры под слайдером" },
   { href: "/admin/faq", title: "FAQ", text: "Частые вопросы" },
