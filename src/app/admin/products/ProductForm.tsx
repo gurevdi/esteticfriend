@@ -44,7 +44,14 @@ type Product = {
 };
 
 function draftKey() {
-  return crypto.randomUUID();
+  try {
+    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+      return crypto.randomUUID();
+    }
+  } catch {
+    // fall through to a non-crypto key
+  }
+  return `key-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 }
 
 function initialMedia(product?: Product): DraftMedia[] {
