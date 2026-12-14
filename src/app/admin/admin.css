@@ -1419,6 +1419,110 @@
   font-family: var(--font-syne), sans-serif;
 }
 
+.admin-gallery {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.admin-gallery__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 0.75rem;
+}
+
+.admin-gallery__item {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.55rem;
+  border-radius: 0.9rem;
+  border: 1px solid rgba(53, 68, 89, 0.14);
+  background: white;
+}
+
+.admin-gallery__item.is-cover {
+  border-color: rgba(53, 68, 89, 0.45);
+}
+
+.admin-gallery__preview {
+  display: grid;
+  place-items: center;
+  height: 7.5rem;
+  overflow: hidden;
+  border-radius: 0.7rem;
+  background: color-mix(in srgb, var(--cms-bg) 55%, white);
+}
+
+.admin-gallery__preview img,
+.admin-gallery__preview video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.admin-gallery__preview video {
+  background: #10161d;
+}
+
+.admin-gallery__name {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.75rem;
+  color: var(--cms-muted);
+}
+
+.admin-gallery__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.admin-gallery__tools button {
+  min-height: 1.8rem;
+  padding: 0.15rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid rgba(53, 68, 89, 0.18);
+  background: transparent;
+  color: var(--cms-ink);
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.admin-gallery__tools button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.admin-gallery__cover {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--cms-caramel, var(--cms-ink));
+}
+
+.admin-gallery__add {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.admin-gallery__link {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.admin-gallery__link-btn {
+  justify-self: start;
+}
+
+@media (min-width: 640px) {
+  .admin-gallery__link {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+}
+
 .admin-product-preview {
   display: grid;
   gap: 0.75rem;

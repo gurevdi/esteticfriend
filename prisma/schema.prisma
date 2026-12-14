@@ -11,6 +11,11 @@ enum Role {
   ADMIN
 }
 
+enum ProductMediaKind {
+  IMAGE
+  VIDEO
+}
+
 model AdminUser {
   id           String   @id @default(cuid())
   email        String   @unique
@@ -52,6 +57,21 @@ model Product {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   leads       Lead[]
+  media       ProductMedia[]
+}
+
+model ProductMedia {
+  id           String           @id @default(cuid())
+  productId    String
+  product      Product          @relation(fields: [productId], references: [id], onDelete: Cascade)
+  kind         ProductMediaKind
+  url          String
+  mimeType     String           @default("")
+  originalName String           @default("")
+  sortOrder    Int              @default(0)
+  createdAt    DateTime         @default(now())
+
+  @@index([productId, sortOrder])
 }
 
 model Lead {

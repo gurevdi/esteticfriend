@@ -4593,6 +4593,11 @@ a.contact-sheet__option {
   align-items: start;
 }
 
+.product-gallery {
+  display: grid;
+  gap: 0.75rem;
+}
+
 .product-page__media {
   position: relative;
   aspect-ratio: 5 / 4;
@@ -4600,6 +4605,80 @@ a.contact-sheet__option {
   border: 1px solid var(--line);
   background: color-mix(in srgb, var(--pearl) 80%, white);
   overflow: hidden;
+}
+
+.product-gallery__fit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 1.5rem;
+}
+
+.product-gallery__fit--video {
+  padding: 0;
+  background: #10161d;
+}
+
+.product-gallery__fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.6rem;
+  padding: 1.5rem;
+  text-align: center;
+  color: var(--navy);
+}
+
+.product-gallery__fallback a,
+.product-gallery__download {
+  color: var(--azure);
+  font-size: 0.92rem;
+}
+
+.product-gallery__thumbs {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding-bottom: 0.15rem;
+}
+
+.product-gallery__thumb {
+  position: relative;
+  flex: 0 0 4.6rem;
+  height: 4.6rem;
+  padding: 0.25rem;
+  border: 1px solid var(--line);
+  background: white;
+  cursor: pointer;
+}
+
+.product-gallery__thumb.is-active {
+  border-color: var(--navy);
+}
+
+.product-gallery__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.product-gallery__play {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--navy);
+}
+
+.product-gallery__download {
+  justify-self: start;
 }
 
 .product-page__badges {

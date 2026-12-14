@@ -18,6 +18,7 @@ import {
   parseContactWidgetConfig,
   type ContactWidgetConfig,
 } from "@/lib/contact-widget";
+import { catalogAssetUrl } from "@/lib/product-media";
 import { prisma } from "@/lib/prisma";
 import { enrichProductForSort, type CatalogProduct } from "@/lib/product-sort";
 
@@ -174,6 +175,14 @@ function mapProduct(
     brandId?: string | null;
     category?: { id: string; slug: string; name: string } | null;
     brand?: { id: string; slug: string; name: string } | null;
+    media?: Array<{
+      id: string;
+      kind: "IMAGE" | "VIDEO";
+      url: string;
+      mimeType: string;
+      originalName: string;
+      sortOrder: number;
+    }>;
     createdAt?: Date | string;
     _count?: { leads: number };
   },
@@ -187,9 +196,15 @@ function mapProduct(
     name: p.name,
     shortDesc: p.shortDesc,
     description: p.description,
-    imageUrl: p.imageUrl
-      ? p.imageUrl.replace(/\.(png|jpe?g)$/i, ".webp")
-      : p.imageUrl,
+    imageUrl: catalogAssetUrl(p.imageUrl),
+    gallery: p.media?.map((item) => ({
+      id: item.id,
+      kind: item.kind,
+      url: item.kind === "IMAGE" ? catalogAssetUrl(item.url) || item.url : item.url,
+      mimeType: item.mimeType,
+      originalName: item.originalName,
+      sortOrder: item.sortOrder,
+    })),
     price: priceNum,
     compareAtPrice: compareAtPriceNum,
     inStock: p.inStock,
@@ -512,6 +527,7 @@ export async function getProductBySlug(slug: string): Promise<ProductDTO | null>
     include: {
       category: { select: { id: true, slug: true, name: true } },
       brand: { select: { id: true, slug: true, name: true } },
+      media: { orderBy: { sortOrder: "asc" } },
     },
   });
   return row ? mapProduct(row) : null;

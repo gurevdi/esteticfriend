@@ -22,6 +22,7 @@ type ProductRow = {
   brandId: string | null;
   category: { name: string };
   brand: { name: string } | null;
+  mediaCount?: number;
 };
 
 function formatPrice(price: number | null) {
@@ -181,6 +182,9 @@ export function ProductsAdminClient({
                       <div>
                         <p className="font-semibold text-navy">{p.name}</p>
                         <code className="admin-slug">/{p.slug}</code>
+                        {p.mediaCount ? (
+                          <p className="admin-field-hint">Галерея: {p.mediaCount}</p>
+                        ) : null}
                       </div>
                     </Link>
                   </td>

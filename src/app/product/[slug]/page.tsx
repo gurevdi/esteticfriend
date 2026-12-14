@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AddToCartButton } from "@/components/AddToCartButton";
 import { BuyOneClick } from "@/components/BuyOneClick";
 import { ProductListActions } from "@/components/ProductListActions";
+import { ProductMediaStage } from "@/components/ProductMediaStage";
 import { formatPrice } from "@/lib/format";
 import { getProductBySlug } from "@/lib/catalog";
+import type { ProductMediaDTO } from "@/lib/product-media";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -26,6 +27,21 @@ export default async function ProductPage({ params }: Props) {
   if (!product) notFound();
 
   const priceLabel = formatPrice(product.price);
+  const gallery: ProductMediaDTO[] =
+    product.gallery && product.gallery.length > 0
+      ? product.gallery
+      : product.imageUrl
+        ? [
+            {
+              id: "cover",
+              kind: "IMAGE",
+              url: product.imageUrl,
+              mimeType: "",
+              originalName: "",
+              sortOrder: 0,
+            },
+          ]
+        : [];
 
   return (
     <div className="page">
@@ -44,19 +60,7 @@ export default async function ProductPage({ params }: Props) {
       </p>
 
       <div className="product-page__layout">
-        <div className="product-page__media">
-          {product.imageUrl ? (
-            <Image
-              src={product.imageUrl}
-              alt={product.name}
-              fill
-              sizes="(max-width: 1024px) 100vw, 55vw"
-              className="object-contain p-6"
-              priority
-            />
-          ) : (
-            <span className="device-silhouette" />
-          )}
+        <ProductMediaStage name={product.name} items={gallery}>
           <div className="product-page__badges">
             {product.isNew ? <span className="badge badge-new">Новинка</span> : null}
             {product.isHit ? <span className="badge badge-hit">Хит</span> : null}
@@ -65,7 +69,7 @@ export default async function ProductPage({ params }: Props) {
             product={product}
             className="product-list-actions--overlay"
           />
-        </div>
+        </ProductMediaStage>
 
         <div>
           <div className="product-page__meta">

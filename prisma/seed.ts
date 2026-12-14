@@ -119,6 +119,29 @@ async function main() {
     });
   }
 
+  const productsWithoutGallery = await prisma.product.findMany({
+    where: { media: { none: {} }, NOT: { imageUrl: null } },
+    select: { id: true, imageUrl: true },
+  });
+  if (productsWithoutGallery.length) {
+    await prisma.productMedia.createMany({
+      data: productsWithoutGallery.flatMap((item) =>
+        item.imageUrl
+          ? [
+              {
+                productId: item.id,
+                kind: "IMAGE" as const,
+                url: item.imageUrl,
+                mimeType: "",
+                originalName: "",
+                sortOrder: 0,
+              },
+            ]
+          : [],
+      ),
+    });
+  }
+
   const faqCount = await prisma.faqItem.count();
   if (faqCount === 0) {
     await prisma.faqItem.createMany({

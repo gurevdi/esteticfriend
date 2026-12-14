@@ -1,9 +1,20 @@
 "use server";
 
+import { randomBytes } from "crypto";
 import { revalidatePath } from "next/cache";
-import { mkdir, writeFile } from "fs/promises";
+import { mkdir, unlink, writeFile } from "fs/promises";
 import path from "path";
 import { prisma } from "@/lib/prisma";
+import {
+  IMAGE_MAX_BYTES,
+  VIDEO_MAX_BYTES,
+  classifyMedia,
+  coverFromMedia,
+  normalizeProductMedia,
+  safeOriginalName,
+  storedExtension,
+  type ProductMediaInput,
+} from "@/lib/product-media";
 import {
   CONTACT_WIDGET_SETTING_KEY,
   type ContactWidgetConfig,
@@ -68,6 +79,7 @@ export async function saveProduct(
     shortDesc?: string;
     description?: string;
     imageUrl?: string;
+    media?: ProductMediaInput[];
     price?: number | null;
     compareAtPrice?: number | null;
     inStock?: boolean;
@@ -90,6 +102,9 @@ export async function saveProduct(
       ? null
       : input.compareAtPrice;
 
+  const media = input.media ? normalizeProductMedia(input.media) : null;
+  if (media && !media.ok) return media;
+
   const data = {
     name: input.name.trim(),
     slug,
@@ -97,7 +112,7 @@ export async function saveProduct(
     brandId: input.brandId?.trim() ? input.brandId.trim() : null,
     shortDesc: input.shortDesc?.trim() || "",
     description: input.description?.trim() || "",
-    imageUrl: input.imageUrl?.trim() || null,
+    imageUrl: media?.ok ? coverFromMedia(media.items) : input.imageUrl?.trim() || null,
     price,
     compareAtPrice,
     inStock: input.inStock ?? true,
@@ -106,48 +121,123 @@ export async function saveProduct(
     isActive: input.isActive ?? true,
   };
 
-  if (id) {
-    await prisma.product.update({ where: { id }, data });
-    revalidatePath("/admin/products");
-    revalidatePath(`/admin/products/${id}`);
-    revalidatePath("/catalog");
-    revalidatePath("/brands");
-    revalidatePath("/");
-    return { ok: true as const, id };
+  const previous = id
+    ? await prisma.product.findUnique({
+        where: { id },
+        select: { slug: true, media: { select: { url: true } } },
+      })
+    : null;
+
+  const saved = await prisma.$transaction(async (tx) => {
+    const product = id
+      ? await tx.product.update({ where: { id }, data })
+      : await tx.product.create({ data });
+
+    if (media?.ok) {
+      await tx.productMedia.deleteMany({ where: { productId: product.id } });
+      if (media.items.length) {
+        await tx.productMedia.createMany({
+          data: media.items.map((item, index) => ({
+            productId: product.id,
+            kind: item.kind,
+            url: item.url,
+            mimeType: item.mimeType || "",
+            originalName: item.originalName || "",
+            sortOrder: index,
+          })),
+        });
+      }
+    }
+
+    return product;
+  });
+
+  if (media?.ok && previous) {
+    const kept = new Set(media.items.map((item) => item.url));
+    const removed = previous.media.map((item) => item.url).filter((url) => !kept.has(url));
+    await removeUnusedUploads(removed);
   }
 
-  const created = await prisma.product.create({ data });
   revalidatePath("/admin/products");
-  revalidatePath(`/admin/products/${created.id}`);
+  revalidatePath(`/admin/products/${saved.id}`);
   revalidatePath("/catalog");
   revalidatePath("/brands");
   revalidatePath("/");
-  return { ok: true as const, id: created.id };
+  revalidatePath(`/product/${saved.slug}`);
+  if (previous && previous.slug !== saved.slug) revalidatePath(`/product/${previous.slug}`);
+  return { ok: true as const, id: saved.id };
 }
 
 export async function deleteProduct(id: string) {
   await assertAdmin();
+  const media = await prisma.productMedia.findMany({
+    where: { productId: id },
+    select: { url: true },
+  });
   await prisma.product.delete({ where: { id } });
+  await removeUnusedUploads(media.map((item) => item.url));
   revalidatePath("/admin/products");
   revalidatePath("/catalog");
   return { ok: true as const };
 }
 
-export async function uploadProductImage(formData: FormData) {
+function localUploadPath(url: string) {
+  if (!url.startsWith("/uploads/")) return null;
+  const name = url.slice("/uploads/".length);
+  if (!/^product-[A-Za-z0-9.-]+\.[A-Za-z0-9]{1,8}$/.test(name)) return null;
+  return path.join(process.cwd(), "public", "uploads", name);
+}
+
+async function removeUnusedUploads(urls: string[]) {
+  const unique = [...new Set(urls)];
+  for (const url of unique) {
+    const filePath = localUploadPath(url);
+    if (!filePath) continue;
+    const [mediaCount, coverCount] = await Promise.all([
+      prisma.productMedia.count({ where: { url } }),
+      prisma.product.count({ where: { imageUrl: url } }),
+    ]);
+    if (mediaCount === 0 && coverCount === 0) {
+      await unlink(filePath).catch(() => undefined);
+    }
+  }
+}
+
+export async function uploadProductMedia(formData: FormData) {
   await assertAdmin();
   const file = formData.get("file");
   if (!(file instanceof File)) {
     return { ok: false as const, error: "Файл не найден" };
   }
 
-  const bytes = Buffer.from(await file.arrayBuffer());
-  const ext = path.extname(file.name) || ".jpg";
-  const filename = `product-${Date.now()}${ext}`;
+  const kind = classifyMedia(file.name, file.type || "");
+  if (!kind) {
+    return { ok: false as const, error: "Нужен файл изображения или видео" };
+  }
+
+  const maxBytes = kind === "IMAGE" ? IMAGE_MAX_BYTES : VIDEO_MAX_BYTES;
+  if (file.size <= 0) return { ok: false as const, error: "Пустой файл" };
+  if (file.size > maxBytes) {
+    const limit = Math.round(maxBytes / (1024 * 1024));
+    return {
+      ok: false as const,
+      error: kind === "IMAGE" ? `Фото больше ${limit} МБ` : `Видео больше ${limit} МБ`,
+    };
+  }
+
+  const ext = storedExtension(file.name, file.type || "", kind);
+  const filename = `product-${kind === "IMAGE" ? "img" : "vid"}-${Date.now().toString(36)}-${randomBytes(4).toString("hex")}.${ext}`;
   const uploadDir = path.join(process.cwd(), "public", "uploads");
   await mkdir(uploadDir, { recursive: true });
-  await writeFile(path.join(uploadDir, filename), bytes);
+  await writeFile(path.join(uploadDir, filename), Buffer.from(await file.arrayBuffer()));
 
-  return { ok: true as const, url: `/uploads/${filename}` };
+  return {
+    ok: true as const,
+    url: `/uploads/${filename}`,
+    kind,
+    mimeType: (file.type || "").slice(0, 120),
+    originalName: safeOriginalName(file.name),
+  };
 }
 
 export async function savePage(slug: string, title: string, content: string) {

@@ -1,3 +1,5 @@
+import type { ProductMediaDTO } from "@/lib/product-media";
+
 export type CategoryDTO = {
   id: string;
   slug: string;
@@ -23,6 +25,7 @@ export type ProductDTO = {
   shortDesc: string;
   description: string;
   imageUrl: string | null;
+  gallery?: ProductMediaDTO[];
   price: number | null;
   compareAtPrice?: number | null;
   inStock: boolean;

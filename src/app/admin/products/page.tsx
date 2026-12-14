@@ -18,6 +18,7 @@ export default async function AdminProductsPage() {
         brandId: true,
         category: { select: { name: true } },
         brand: { select: { name: true } },
+        _count: { select: { media: true } },
       },
       orderBy: { updatedAt: "desc" },
     }),
@@ -36,6 +37,7 @@ export default async function AdminProductsPage() {
       products={products.map((p) => ({
         ...p,
         price: p.price === null ? null : Number(p.price),
+        mediaCount: p._count.media,
       }))}
       categories={categories}
       brands={brands}
