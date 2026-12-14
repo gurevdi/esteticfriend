@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { deleteProduct, saveProduct, uploadProductMedia } from "@/actions/admin";
+import { RichTextEditor } from "@/components/RichTextEditor";
 import {
   MAX_GALLERY_IMAGES,
   MAX_GALLERY_VIDEOS,
@@ -11,6 +12,7 @@ import {
   sanitizeMediaUrl,
   type ProductMediaKind,
 } from "@/lib/product-media";
+import { plainTextFromHtml, sanitizeRichHtml } from "@/lib/sanitize-html";
 
 type Category = { id: string; name: string };
 type BrandOption = { id: string; name: string };
@@ -207,7 +209,7 @@ export function ProductForm({
         categoryId,
         brandId: brandId || null,
         shortDesc,
-        description,
+        description: sanitizeRichHtml(description),
         media: media.map(({ url, kind, mimeType, originalName }) => ({
           url,
           kind,
@@ -546,18 +548,23 @@ export function ProductForm({
               />
             </label>
 
-            <label className="admin-field">
+            <div className="admin-field">
               <span>
                 Полное описание
-                <em className="admin-product-edit__counter">{description.length}</em>
+                <em className="admin-product-edit__counter">
+                  {plainTextFromHtml(description).length}
+                </em>
               </span>
-              <textarea
-                className="input-field admin-product-edit__long"
+              <RichTextEditor
                 value={description}
-                onChange={(e) => setDescription(e.target.value)}
+                onChange={setDescription}
                 placeholder="Подробности для страницы товара: возможности, комплектация, для кого подходит"
               />
-            </label>
+              <p className="admin-field-hint">
+                Полужирный, курсив, цвет, размер, списки, выравнивание и ссылки. Выбор шрифта
+                недоступен — используется шрифт сайта.
+              </p>
+            </div>
           </section>
 
           <section className="admin-settings-card">

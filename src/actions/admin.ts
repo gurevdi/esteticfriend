@@ -15,6 +15,7 @@ import {
   storedExtension,
   type ProductMediaInput,
 } from "@/lib/product-media";
+import { sanitizeRichHtml } from "@/lib/sanitize-html";
 import {
   CONTACT_WIDGET_SETTING_KEY,
   type ContactWidgetConfig,
@@ -111,7 +112,7 @@ export async function saveProduct(
     categoryId: input.categoryId,
     brandId: input.brandId?.trim() ? input.brandId.trim() : null,
     shortDesc: input.shortDesc?.trim() || "",
-    description: input.description?.trim() || "",
+    description: sanitizeRichHtml(input.description || ""),
     imageUrl: media?.ok ? coverFromMedia(media.items) : input.imageUrl?.trim() || null,
     price,
     compareAtPrice,

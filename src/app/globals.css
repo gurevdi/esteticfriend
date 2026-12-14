@@ -1,4 +1,4 @@
-﻿@import "tailwindcss";
+@import "tailwindcss";
 
 :root {
   /* Джинса + лайм · крем-брюле + карамель */
@@ -4776,6 +4776,45 @@ a.contact-sheet__option {
   margin: 0.85rem 0 0;
   color: var(--muted);
   line-height: 1.65;
+}
+
+.product-page__prose {
+  margin-top: 0.85rem;
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+.product-page__prose p,
+.product-page__prose ul,
+.product-page__prose ol,
+.product-page__prose blockquote {
+  margin: 0.85rem 0 0;
+}
+
+.product-page__prose p:first-child,
+.product-page__prose ul:first-child,
+.product-page__prose ol:first-child,
+.product-page__prose blockquote:first-child {
+  margin-top: 0;
+}
+
+.product-page__prose ul,
+.product-page__prose ol {
+  padding-left: 1.25rem;
+}
+
+.product-page__prose a {
+  color: var(--azure);
+  text-decoration: underline;
+}
+
+.product-page__prose h2,
+.product-page__prose h3,
+.product-page__prose h4 {
+  margin: 1.1rem 0 0;
+  color: var(--navy);
+  font-family: var(--font-syne), sans-serif;
+  font-weight: 500;
 }
 
 .cart-layout {

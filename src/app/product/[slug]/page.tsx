@@ -8,6 +8,7 @@ import { ProductMediaStage } from "@/components/ProductMediaStage";
 import { formatPrice } from "@/lib/format";
 import { getProductBySlug } from "@/lib/catalog";
 import type { ProductMediaDTO } from "@/lib/product-media";
+import { sanitizeRichHtml } from "@/lib/sanitize-html";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -118,7 +119,12 @@ export default async function ProductPage({ params }: Props) {
 
           <div className="product-page__desc">
             <h2>Описание</h2>
-            <p>{product.description}</p>
+            <div
+              className="product-page__prose"
+              dangerouslySetInnerHTML={{
+                __html: sanitizeRichHtml(product.description || ""),
+              }}
+            />
           </div>
         </div>
       </div>
