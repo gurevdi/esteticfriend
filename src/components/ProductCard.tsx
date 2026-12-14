@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useMemo, useState, type MouseEvent } from "react";
 import { AddToCartButton } from "@/components/AddToCartButton";
 import { ProductListActions } from "@/components/ProductListActions";
 import { formatPrice } from "@/lib/format";
@@ -9,13 +10,41 @@ import type { ProductDTO } from "@/lib/content";
 
 export function ProductCard({ product }: { product: ProductDTO }) {
   const priceLabel = formatPrice(product.price);
+  const photos = useMemo(() => {
+    const fromGallery =
+      product.gallery?.filter((item) => item.kind === "IMAGE").map((item) => item.url) || [];
+    if (fromGallery.length) return fromGallery;
+    return product.imageUrl ? [product.imageUrl] : [];
+  }, [product.gallery, product.imageUrl]);
+
+  const [hoverIndex, setHoverIndex] = useState(0);
+  const [hovered, setHovered] = useState(false);
+  const activeIndex = hovered ? hoverIndex : 0;
+  const activeUrl = photos[activeIndex] || null;
+
+  function onMove(event: MouseEvent<HTMLElement>) {
+    if (photos.length < 2) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const ratio = Math.min(Math.max((event.clientX - rect.left) / rect.width, 0), 0.999);
+    setHoverIndex(Math.floor(ratio * photos.length));
+  }
 
   return (
     <article className="product-tile">
-      <Link href={`/product/${product.slug}`} className="product-visual block">
-        {product.imageUrl ? (
+      <Link
+        href={`/product/${product.slug}`}
+        className="product-visual block"
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => {
+          setHovered(false);
+          setHoverIndex(0);
+        }}
+        onMouseMove={onMove}
+      >
+        {activeUrl ? (
           <Image
-            src={product.imageUrl}
+            key={activeUrl}
+            src={activeUrl}
             alt={product.name}
             fill
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
@@ -32,6 +61,16 @@ export function ProductCard({ product }: { product: ProductDTO }) {
           product={product}
           className="product-list-actions--overlay"
         />
+        {photos.length > 1 ? (
+          <div className="product-card-dots" aria-hidden>
+            {photos.map((url, index) => (
+              <span
+                key={`${url}-${index}`}
+                className={`product-card-dots__item${index === activeIndex ? " is-active" : ""}`}
+              />
+            ))}
+          </div>
+        ) : null}
       </Link>
 
       <div className="flex flex-1 flex-col gap-3 p-5">

@@ -131,11 +131,10 @@ export function ProductForm({
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const [uploading, setUploading] = useState<"IMAGE" | "VIDEO" | null>(null);
+  const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<string | null>(null);
   const [slugLocked, setSlugLocked] = useState(isEdit);
-  const [photoLink, setPhotoLink] = useState("");
-  const [videoLink, setVideoLink] = useState("");
+  const [mediaLink, setMediaLink] = useState("");
 
   const [name, setName] = useState(product?.name || "");
   const [slug, setSlug] = useState(product?.slug || "");
@@ -177,9 +176,7 @@ export function ProductForm({
     return compareAtPrice.trim() && Number.isFinite(n) ? n : null;
   }, [compareAtPrice]);
 
-  const photos = media.filter((item) => item.kind === "IMAGE");
-  const videos = media.filter((item) => item.kind === "VIDEO");
-  const coverUrl = photos[0]?.url || "";
+  const coverUrl = media.find((item) => item.kind === "IMAGE")?.url || "";
 
   useEffect(() => {
     if (slugLocked) return;
@@ -284,37 +281,32 @@ export function ProductForm({
       const videoCount = current.filter((entry) => entry.kind === "VIDEO").length;
       if (item.kind === "IMAGE" && images >= MAX_GALLERY_IMAGES) return current;
       if (item.kind === "VIDEO" && videoCount >= MAX_GALLERY_VIDEOS) return current;
-      const imagesList = current.filter((entry) => entry.kind === "IMAGE");
-      const videosList = current.filter((entry) => entry.kind === "VIDEO");
-      const next = { ...item, key: draftKey() };
-      return item.kind === "IMAGE"
-        ? [...imagesList, next, ...videosList]
-        : [...imagesList, ...videosList, next];
+      return [...current, { ...item, key: draftKey() }];
     });
   }
 
-  function moveMedia(kind: ProductMediaKind, index: number, direction: -1 | 1) {
+  function reorderMedia(from: number, to: number) {
     setMedia((current) => {
-      const group = current.filter((item) => item.kind === kind);
-      const rest = current.filter((item) => item.kind !== kind);
-      const target = index + direction;
-      if (target < 0 || target >= group.length) return current;
-      const next = [...group];
-      const [item] = next.splice(index, 1);
-      next.splice(target, 0, item);
-      return kind === "IMAGE" ? [...next, ...rest] : [...rest, ...next];
+      if (from === to || from < 0 || to < 0 || from >= current.length || to >= current.length) {
+        return current;
+      }
+      const next = [...current];
+      const [item] = next.splice(from, 1);
+      next.splice(to, 0, item);
+      return next;
     });
   }
 
-  function makeCover(index: number) {
+  function setMediaPosition(key: string, position: number) {
     setMedia((current) => {
-      const images = current.filter((item) => item.kind === "IMAGE");
-      const videos = current.filter((item) => item.kind === "VIDEO");
-      if (index <= 0 || index >= images.length) return current;
-      const next = [...images];
-      const [item] = next.splice(index, 1);
-      next.unshift(item);
-      return [...next, ...videos];
+      const from = current.findIndex((item) => item.key === key);
+      if (from < 0) return current;
+      const to = Math.min(Math.max(Math.round(position) - 1, 0), current.length - 1);
+      if (from === to) return current;
+      const next = [...current];
+      const [item] = next.splice(from, 1);
+      next.splice(to, 0, item);
+      return next;
     });
   }
 
@@ -322,26 +314,24 @@ export function ProductForm({
     setMedia((current) => current.filter((item) => item.key !== key));
   }
 
-  function addByLink(kind: ProductMediaKind, raw: string) {
+  function addByLink(raw: string) {
     const url = sanitizeMediaUrl(raw);
     const detected = url ? kindFromUrl(url) : null;
-    if (!url || detected !== kind) {
-      setError(kind === "IMAGE" ? "Нужна ссылка на изображение" : "Нужна ссылка на видео");
+    if (!url || !detected) {
+      setError("Нужна ссылка на изображение или видео");
       return;
     }
     setError(null);
-    addMedia({ url, kind, mimeType: "", originalName: "" });
-    if (kind === "IMAGE") setPhotoLink("");
-    else setVideoLink("");
+    addMedia({ url, kind: detected, mimeType: "", originalName: "" });
+    setMediaLink("");
   }
 
-  async function onUploadFiles(fileList: FileList | File[], preferred?: ProductMediaKind) {
+  async function onUploadFiles(fileList: FileList | File[]) {
     const files = [...fileList];
     if (!files.length) return;
-    setUploading(preferred ?? "IMAGE");
+    setUploading(true);
     setError(null);
     setMessage(null);
-    let moved = 0;
     for (let index = 0; index < files.length; index += 1) {
       const file = files[index];
       setUploadProgress(`Загрузка ${index + 1} из ${files.length}`);
@@ -352,7 +342,6 @@ export function ProductForm({
         setError(res.error || "Ошибка загрузки");
         break;
       }
-      if (preferred && res.kind !== preferred) moved += 1;
       addMedia({
         url: res.url,
         kind: res.kind,
@@ -360,15 +349,8 @@ export function ProductForm({
         originalName: res.originalName,
       });
     }
-    setUploading(null);
+    setUploading(false);
     setUploadProgress(null);
-    if (moved > 0) {
-      setMessage(
-        moved === 1
-          ? "Файл другого типа положен в свой блок"
-          : "Файлы разложены по фото и видео",
-      );
-    }
   }
 
   const flags = [
@@ -581,47 +563,24 @@ export function ProductForm({
           <section className="admin-settings-card">
             <div className="admin-settings-card__head">
               <p className="admin-settings-card__eyebrow">Галерея</p>
-              <h2 className="admin-settings-card__title">Фото аппарата</h2>
+              <h2 className="admin-settings-card__title">Фото и видео</h2>
             </div>
             <p className="admin-field-hint">
-              Несколько фото любого формата. Первое — обложка в каталоге. До {MAX_GALLERY_IMAGES}{" "}
-              файлов, каждый до 25 МБ.
+              Один список: фото и видео в любом порядке. Номер задаёт позицию, перетаскивание —
+              тоже. Первое фото в списке — обложка в каталоге. До {MAX_GALLERY_IMAGES} фото и{" "}
+              {MAX_GALLERY_VIDEOS} видео.
             </p>
-            <MediaEditor
-              kind="IMAGE"
-              items={photos}
-              busy={uploading === "IMAGE"}
-              progress={uploading === "IMAGE" ? uploadProgress : null}
-              link={photoLink}
-              onLink={setPhotoLink}
-              onUpload={(files) => onUploadFiles(files, "IMAGE")}
-              onMove={(index, direction) => moveMedia("IMAGE", index, direction)}
-              onCover={makeCover}
+            <UnifiedMediaEditor
+              items={media}
+              busy={uploading}
+              progress={uploadProgress}
+              link={mediaLink}
+              onLink={setMediaLink}
+              onUpload={onUploadFiles}
+              onReorder={reorderMedia}
+              onSetPosition={setMediaPosition}
               onRemove={removeMedia}
-              onAddLink={() => addByLink("IMAGE", photoLink)}
-            />
-          </section>
-
-          <section className="admin-settings-card">
-            <div className="admin-settings-card__head">
-              <p className="admin-settings-card__eyebrow">Медиа</p>
-              <h2 className="admin-settings-card__title">Видео</h2>
-            </div>
-            <p className="admin-field-hint">
-              MP4, WebM, MOV, MKV, AVI и другие. На сайте сразу проигрываются MP4, WebM и MOV,
-              остальные можно скачать. До {MAX_GALLERY_VIDEOS} файлов, каждый до 80 МБ.
-            </p>
-            <MediaEditor
-              kind="VIDEO"
-              items={videos}
-              busy={uploading === "VIDEO"}
-              progress={uploading === "VIDEO" ? uploadProgress : null}
-              link={videoLink}
-              onLink={setVideoLink}
-              onUpload={(files) => onUploadFiles(files, "VIDEO")}
-              onMove={(index, direction) => moveMedia("VIDEO", index, direction)}
-              onRemove={removeMedia}
-              onAddLink={() => addByLink("VIDEO", videoLink)}
+              onAddLink={() => addByLink(mediaLink)}
             />
           </section>
         </div>
@@ -709,60 +668,62 @@ export function ProductForm({
   );
 }
 
-function MediaEditor({
-  kind,
+function UnifiedMediaEditor({
   items,
   busy,
   progress,
   link,
   onLink,
   onUpload,
-  onMove,
-  onCover,
+  onReorder,
+  onSetPosition,
   onRemove,
   onAddLink,
 }: {
-  kind: ProductMediaKind;
   items: DraftMedia[];
   busy: boolean;
   progress: string | null;
   link: string;
   onLink: (value: string) => void;
   onUpload: (files: FileList | File[]) => void;
-  onMove: (index: number, direction: -1 | 1) => void;
-  onCover?: (index: number) => void;
+  onReorder: (from: number, to: number) => void;
+  onSetPosition: (key: string, position: number) => void;
   onRemove: (key: string) => void;
   onAddLink: () => void;
 }) {
-  const isImage = kind === "IMAGE";
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [overIndex, setOverIndex] = useState<number | null>(null);
+  const firstImageKey = items.find((item) => item.kind === "IMAGE")?.key;
+
   return (
     <div className="admin-gallery">
       <div
         className={`admin-product-drop${busy ? " is-busy" : ""}`}
-        onDragOver={(e) => e.preventDefault()}
+        onDragOver={(e) => {
+          if (e.dataTransfer.types.includes("Files")) e.preventDefault();
+        }}
         onDrop={(e) => {
+          if (!e.dataTransfer.files?.length) return;
           e.preventDefault();
-          if (e.dataTransfer.files?.length) onUpload(e.dataTransfer.files);
+          onUpload(e.dataTransfer.files);
         }}
       >
         <div className="admin-product-drop__empty">
-          <strong>{isImage ? "Перетащите фото сюда" : "Перетащите видео сюда"}</strong>
+          <strong>Перетащите фото или видео сюда</strong>
           <span>
             {progress ||
-              (isImage
-                ? "Можно сразу несколько · JPG, PNG, WebP, GIF, HEIC, AVIF и другие"
-                : "Можно сразу несколько · MP4, WebM, MOV, MKV, AVI и другие")}
+              "Можно сразу несколько · JPG, PNG, WebP, HEIC, MP4, WebM, MOV, MKV и другие"}
           </span>
         </div>
       </div>
 
       <div className="admin-gallery__add">
         <label className="admin-field">
-          <span>{isImage ? "Файлы изображений" : "Файлы видео"}</span>
+          <span>Файлы</span>
           <input
             type="file"
             multiple
-            accept={isImage ? "image/*,.heic,.heif,.bmp,.tif,.tiff,.jxl,.avif" : "video/*,.mkv,.avi,.mov,.wmv,.flv,.mpeg,.mpg,.3gp,.ts,.mts"}
+            accept="image/*,video/*,.heic,.heif,.bmp,.tif,.tiff,.jxl,.avif,.mkv,.avi,.mov,.wmv,.flv,.mpeg,.mpg,.3gp,.ts,.mts"
             disabled={busy}
             onChange={(e) => {
               if (e.target.files?.length) onUpload(e.target.files);
@@ -772,12 +733,12 @@ function MediaEditor({
         </label>
         <div className="admin-gallery__link">
           <label className="admin-field">
-            <span>{isImage ? "Или ссылка на фото" : "Или ссылка на видео"}</span>
+            <span>Или ссылка на файл</span>
             <input
               className="input-field"
               value={link}
               onChange={(e) => onLink(e.target.value)}
-              placeholder={isImage ? "/products/example.webp" : "https://.../video.mp4"}
+              placeholder="/products/example.webp или https://.../video.mp4"
             />
           </label>
           <button type="button" className="btn-outline admin-gallery__link-btn" onClick={onAddLink}>
@@ -788,50 +749,79 @@ function MediaEditor({
 
       {items.length ? (
         <div className="admin-gallery__grid">
-          {items.map((item, index) => (
-            <article
-              key={item.key}
-              className={`admin-gallery__item${isImage && index === 0 ? " is-cover" : ""}`}
-            >
-              <div className="admin-gallery__preview">
-                {isImage ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={item.url} alt="" />
-                ) : (
-                  <video src={item.url} muted preload="metadata" />
-                )}
-              </div>
-              <p className="admin-gallery__name" title={item.originalName || item.url}>
-                {item.originalName || item.url}
-              </p>
-              <div className="admin-gallery__tools">
-                <button type="button" disabled={index === 0} onClick={() => onMove(index, -1)}>
-                  Левее
-                </button>
-                <button
-                  type="button"
-                  disabled={index === items.length - 1}
-                  onClick={() => onMove(index, 1)}
-                >
-                  Правее
-                </button>
-                {isImage && index === 0 ? (
-                  <span className="admin-gallery__cover">Обложка</span>
-                ) : null}
-                {isImage && index > 0 && onCover ? (
-                  <button type="button" onClick={() => onCover(index)}>
-                    Обложка
+          {items.map((item, index) => {
+            const isCover = item.key === firstImageKey;
+            return (
+              <article
+                key={item.key}
+                className={`admin-gallery__item${isCover ? " is-cover" : ""}${
+                  overIndex === index ? " is-drop-target" : ""
+                }${dragIndex === index ? " is-dragging" : ""}`}
+                draggable
+                onDragStart={(e) => {
+                  setDragIndex(index);
+                  e.dataTransfer.effectAllowed = "move";
+                  e.dataTransfer.setData("text/plain", String(index));
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = "move";
+                  if (overIndex !== index) setOverIndex(index);
+                }}
+                onDragLeave={() => {
+                  if (overIndex === index) setOverIndex(null);
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  const from = Number(e.dataTransfer.getData("text/plain"));
+                  if (Number.isFinite(from)) onReorder(from, index);
+                  setDragIndex(null);
+                  setOverIndex(null);
+                }}
+                onDragEnd={() => {
+                  setDragIndex(null);
+                  setOverIndex(null);
+                }}
+              >
+                <div className="admin-gallery__top">
+                  <label className="admin-gallery__number">
+                    <span>№</span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={items.length}
+                      value={index + 1}
+                      onChange={(e) => onSetPosition(item.key, Number(e.target.value))}
+                    />
+                  </label>
+                  <span className="admin-gallery__kind">
+                    {item.kind === "IMAGE" ? "Фото" : "Видео"}
+                  </span>
+                  {isCover ? <span className="admin-gallery__cover">Обложка</span> : null}
+                </div>
+                <div className="admin-gallery__preview">
+                  {item.kind === "IMAGE" ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={item.url} alt="" />
+                  ) : (
+                    <video src={item.url} muted preload="metadata" />
+                  )}
+                </div>
+                <p className="admin-gallery__name" title={item.originalName || item.url}>
+                  {item.originalName || item.url}
+                </p>
+                <div className="admin-gallery__tools">
+                  <span className="admin-gallery__drag-hint">Перетащите</span>
+                  <button type="button" onClick={() => onRemove(item.key)}>
+                    Убрать
                   </button>
-                ) : null}
-                <button type="button" onClick={() => onRemove(item.key)}>
-                  Убрать
-                </button>
-              </div>
-            </article>
-          ))}
+                </div>
+              </article>
+            );
+          })}
         </div>
       ) : (
-        <p className="admin-field-hint">{isImage ? "В галерее пока нет фото." : "Видео пока нет."}</p>
+        <p className="admin-field-hint">В галерее пока нет файлов.</p>
       )}
     </div>
   );

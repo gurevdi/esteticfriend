@@ -296,6 +296,7 @@ export async function getProducts(options?: {
     include: {
       category: { select: { id: true, slug: true, name: true } },
       brand: { select: { id: true, slug: true, name: true } },
+      media: { orderBy: { sortOrder: "asc" } },
       _count: { select: { leads: true } },
     },
     orderBy: [{ isHit: "desc" }, { updatedAt: "desc" }],
@@ -401,6 +402,7 @@ async function getCategoryProducts(categoryId: string, categorySlug: string) {
     include: {
       category: { select: { id: true, slug: true, name: true } },
       brand: { select: { id: true, slug: true, name: true } },
+      media: { orderBy: { sortOrder: "asc" } },
     },
     orderBy: [{ isHit: "desc" }, { name: "asc" }],
   });
@@ -487,6 +489,7 @@ export async function searchCatalog(
     include: {
       category: { select: { id: true, slug: true, name: true } },
       brand: { select: { id: true, slug: true, name: true } },
+      media: { orderBy: { sortOrder: "asc" } },
     },
     orderBy: [{ isHit: "desc" }, { name: "asc" }],
     take: productLimit,

@@ -181,8 +181,9 @@ export function sanitizeMediaUrl(raw: string) {
 }
 
 export function normalizeProductMedia(input: ProductMediaInput[]) {
-  const images: ProductMediaInput[] = [];
-  const videos: ProductMediaInput[] = [];
+  const items: ProductMediaInput[] = [];
+  let imageCount = 0;
+  let videoCount = 0;
 
   for (const item of input) {
     const url = sanitizeMediaUrl(item.url);
@@ -194,24 +195,24 @@ export function normalizeProductMedia(input: ProductMediaInput[]) {
     if (fromUrl && fromUrl !== item.kind) {
       return { ok: false as const, error: "Тип файла не совпадает со ссылкой" };
     }
-    const row: ProductMediaInput = {
+    if (item.kind === "IMAGE") imageCount += 1;
+    else videoCount += 1;
+    items.push({
       url,
       kind: item.kind,
       mimeType: (item.mimeType || "").slice(0, 120),
       originalName: safeOriginalName(item.originalName || ""),
-    };
-    if (item.kind === "IMAGE") images.push(row);
-    else videos.push(row);
+    });
   }
 
-  if (images.length > MAX_GALLERY_IMAGES) {
+  if (imageCount > MAX_GALLERY_IMAGES) {
     return { ok: false as const, error: `Не больше ${MAX_GALLERY_IMAGES} фото в галерее` };
   }
-  if (videos.length > MAX_GALLERY_VIDEOS) {
+  if (videoCount > MAX_GALLERY_VIDEOS) {
     return { ok: false as const, error: `Не больше ${MAX_GALLERY_VIDEOS} видео` };
   }
 
-  return { ok: true as const, items: [...images, ...videos] };
+  return { ok: true as const, items };
 }
 
 export function coverFromMedia(items: ProductMediaInput[]) {
