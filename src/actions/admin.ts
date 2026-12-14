@@ -1,20 +1,15 @@
 "use server";
 
-import { randomBytes } from "crypto";
 import { revalidatePath } from "next/cache";
 import { mkdir, unlink, writeFile } from "fs/promises";
 import path from "path";
 import { prisma } from "@/lib/prisma";
 import {
-  IMAGE_MAX_BYTES,
-  VIDEO_MAX_BYTES,
-  classifyMedia,
   coverFromMedia,
   normalizeProductMedia,
-  safeOriginalName,
-  storedExtension,
   type ProductMediaInput,
 } from "@/lib/product-media";
+import { isUploadFileLike, storeProductUpload } from "@/lib/product-upload";
 import { sanitizeRichHtml } from "@/lib/sanitize-html";
 import {
   CONTACT_WIDGET_SETTING_KEY,
@@ -207,38 +202,10 @@ async function removeUnusedUploads(urls: string[]) {
 export async function uploadProductMedia(formData: FormData) {
   await assertAdmin();
   const file = formData.get("file");
-  if (!(file instanceof File)) {
+  if (!isUploadFileLike(file)) {
     return { ok: false as const, error: "Файл не найден" };
   }
-
-  const kind = classifyMedia(file.name, file.type || "");
-  if (!kind) {
-    return { ok: false as const, error: "Нужен файл изображения или видео" };
-  }
-
-  const maxBytes = kind === "IMAGE" ? IMAGE_MAX_BYTES : VIDEO_MAX_BYTES;
-  if (file.size <= 0) return { ok: false as const, error: "Пустой файл" };
-  if (file.size > maxBytes) {
-    const limit = Math.round(maxBytes / (1024 * 1024));
-    return {
-      ok: false as const,
-      error: kind === "IMAGE" ? `Фото больше ${limit} МБ` : `Видео больше ${limit} МБ`,
-    };
-  }
-
-  const ext = storedExtension(file.name, file.type || "", kind);
-  const filename = `product-${kind === "IMAGE" ? "img" : "vid"}-${Date.now().toString(36)}-${randomBytes(4).toString("hex")}.${ext}`;
-  const uploadDir = path.join(process.cwd(), "public", "uploads");
-  await mkdir(uploadDir, { recursive: true });
-  await writeFile(path.join(uploadDir, filename), Buffer.from(await file.arrayBuffer()));
-
-  return {
-    ok: true as const,
-    url: `/uploads/${filename}`,
-    kind,
-    mimeType: (file.type || "").slice(0, 120),
-    originalName: safeOriginalName(file.name),
-  };
+  return storeProductUpload(file);
 }
 
 export async function savePage(slug: string, title: string, content: string) {

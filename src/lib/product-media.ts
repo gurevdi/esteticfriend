@@ -87,6 +87,8 @@ const BLOCKED_EXT = new Set([
 
 const MIME_EXT: Record<string, string> = {
   "image/jpeg": "jpg",
+  "image/jpg": "jpg",
+  "image/pjpeg": "jpg",
   "image/png": "png",
   "image/gif": "gif",
   "image/webp": "webp",

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { deleteProduct, saveProduct, uploadProductMedia } from "@/actions/admin";
+import { deleteProduct, saveProduct } from "@/actions/admin";
 import { RichTextEditor } from "@/components/RichTextEditor";
 import {
   MAX_GALLERY_IMAGES,
@@ -276,15 +276,26 @@ export function ProductForm({
     uploading,
   ]);
 
-  function addMedia(item: Omit<DraftMedia, "key">) {
+  function addMedia(item: Omit<DraftMedia, "key">): string | null {
+    let error: string | null = null;
     setMedia((current) => {
-      if (current.some((entry) => entry.url === item.url)) return current;
+      if (current.some((entry) => entry.url === item.url)) {
+        error = "Этот файл уже добавлен";
+        return current;
+      }
       const images = current.filter((entry) => entry.kind === "IMAGE").length;
       const videoCount = current.filter((entry) => entry.kind === "VIDEO").length;
-      if (item.kind === "IMAGE" && images >= MAX_GALLERY_IMAGES) return current;
-      if (item.kind === "VIDEO" && videoCount >= MAX_GALLERY_VIDEOS) return current;
+      if (item.kind === "IMAGE" && images >= MAX_GALLERY_IMAGES) {
+        error = `Не больше ${MAX_GALLERY_IMAGES} фото`;
+        return current;
+      }
+      if (item.kind === "VIDEO" && videoCount >= MAX_GALLERY_VIDEOS) {
+        error = `Не больше ${MAX_GALLERY_VIDEOS} видео`;
+        return current;
+      }
       return [...current, { ...item, key: draftKey() }];
     });
+    return error;
   }
 
   function reorderMedia(from: number, to: number) {
@@ -324,7 +335,11 @@ export function ProductForm({
       return;
     }
     setError(null);
-    addMedia({ url, kind: detected, mimeType: "", originalName: "" });
+    const addError = addMedia({ url, kind: detected, mimeType: "", originalName: "" });
+    if (addError) {
+      setError(addError);
+      return;
+    }
     setMediaLink("");
   }
 
@@ -336,20 +351,52 @@ export function ProductForm({
     setMessage(null);
     for (let index = 0; index < files.length; index += 1) {
       const file = files[index];
-      setUploadProgress(`Загрузка ${index + 1} из ${files.length}`);
+      setUploadProgress(`Загрузка ${index + 1} из ${files.length}: ${file.name || "файл"}`);
       const fd = new FormData();
       fd.set("file", file);
-      const res = await uploadProductMedia(fd);
-      if (!res.ok) {
-        setError(res.error || "Ошибка загрузки");
+      try {
+        const response = await fetch("/api/admin/product-media", {
+          method: "POST",
+          body: fd,
+          credentials: "same-origin",
+        });
+        const raw = await response.text();
+        let res: {
+          ok: boolean;
+          error?: string;
+          url?: string;
+          kind?: ProductMediaKind;
+          mimeType?: string;
+          originalName?: string;
+        };
+        try {
+          res = JSON.parse(raw) as typeof res;
+        } catch {
+          setError(
+            response.status === 413 || response.status === 400
+              ? "Файл слишком большой или отклонён сервером. Для JPG с телефона сожмите фото или выберите меньший размер"
+              : "Сервер не принял загрузку. Попробуйте ещё раз или другой JPG/PNG",
+          );
+          break;
+        }
+        if (!response.ok || !res.ok || !res.url || !res.kind) {
+          setError(res.error || "Ошибка загрузки");
+          break;
+        }
+        const addError = addMedia({
+          url: res.url,
+          kind: res.kind,
+          mimeType: res.mimeType || "",
+          originalName: res.originalName || file.name || "",
+        });
+        if (addError) {
+          setError(addError);
+          break;
+        }
+      } catch {
+        setError("Сеть оборвала загрузку. Проверьте соединение и размер JPG");
         break;
       }
-      addMedia({
-        url: res.url,
-        kind: res.kind,
-        mimeType: res.mimeType,
-        originalName: res.originalName,
-      });
     }
     setUploading(false);
     setUploadProgress(null);
@@ -707,11 +754,12 @@ function UnifiedMediaEditor({
       <div
         className={`admin-product-drop${busy ? " is-busy" : ""}`}
         onDragOver={(e) => {
-          if (e.dataTransfer.types.includes("Files")) e.preventDefault();
+          const types = Array.from(e.dataTransfer.types || []);
+          if (types.includes("Files") || types.includes("files")) e.preventDefault();
         }}
         onDrop={(e) => {
-          if (!e.dataTransfer.files?.length) return;
           e.preventDefault();
+          if (!e.dataTransfer.files?.length) return;
           onUpload(e.dataTransfer.files);
         }}
       >
@@ -719,7 +767,7 @@ function UnifiedMediaEditor({
           <strong>Перетащите фото или видео сюда</strong>
           <span>
             {progress ||
-              "Можно сразу несколько · JPG, PNG, WebP, HEIC, MP4, WebM, MOV, MKV и другие"}
+              "Можно сразу несколько · JPG/JPEG, PNG, WebP, HEIC, MP4 и другие · фото до 25 МБ"}
           </span>
         </div>
       </div>
@@ -730,7 +778,7 @@ function UnifiedMediaEditor({
           <input
             type="file"
             multiple
-            accept="image/*,video/*,.heic,.heif,.bmp,.tif,.tiff,.jxl,.avif,.mkv,.avi,.mov,.wmv,.flv,.mpeg,.mpg,.3gp,.ts,.mts"
+            accept="image/jpeg,image/jpg,image/pjpeg,image/png,image/webp,image/gif,image/*,video/*,.jpg,.jpeg,.jpe,.jfif,.png,.webp,.gif,.heic,.heif,.bmp,.tif,.tiff,.jxl,.avif,.mkv,.avi,.mov,.wmv,.flv,.mpeg,.mpg,.3gp,.ts,.mts"
             disabled={busy}
             onChange={(e) => {
               if (e.target.files?.length) onUpload(e.target.files);

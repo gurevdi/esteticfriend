@@ -3,8 +3,10 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   experimental: {
     serverActions: {
+      // Phone JPGs often exceed the default 1mb Server Action limit.
       bodySizeLimit: "80mb",
     },
+    proxyClientMaxBodySize: "80mb",
   },
   // Next.js 16 blocks cross-origin access to /_next/* in `next dev`.
   // Without this, client hydration fails when previewing via tunnel / LAN / phone,
