@@ -42,6 +42,8 @@ export default async function ProductPage({ params }: Props) {
             },
           ]
         : [];
+  const photos = gallery.filter((item) => item.kind === "IMAGE");
+  const videos = gallery.filter((item) => item.kind === "VIDEO");
 
   return (
     <div className="page">
@@ -59,19 +61,18 @@ export default async function ProductPage({ params }: Props) {
         <span>{product.name}</span>
       </p>
 
-      <div className="product-page__layout">
-        <ProductMediaStage name={product.name} items={gallery}>
-          <div className="product-page__badges">
-            {product.isNew ? <span className="badge badge-new">Новинка</span> : null}
-            {product.isHit ? <span className="badge badge-hit">Хит</span> : null}
-          </div>
-          <ProductListActions
-            product={product}
-            className="product-list-actions--overlay"
-          />
-        </ProductMediaStage>
+      <ProductMediaStage name={product.name} photos={photos} videos={videos}>
+        <div className="product-page__badges">
+          {product.isNew ? <span className="badge badge-new">Новинка</span> : null}
+          {product.isHit ? <span className="badge badge-hit">Хит</span> : null}
+        </div>
+        <ProductListActions
+          product={product}
+          className="product-list-actions--overlay"
+        />
+      </ProductMediaStage>
 
-        <div>
+      <div className="product-page__info">
           <div className="product-page__meta">
             {product.brand ? (
               <Link href={`/brands/${product.brand.slug}`} className="product-page__category">
@@ -120,7 +121,6 @@ export default async function ProductPage({ params }: Props) {
             <h2>Описание</h2>
             <p>{product.description}</p>
           </div>
-        </div>
       </div>
     </div>
   );
