@@ -55,19 +55,17 @@ function draftKey() {
 }
 
 function initialMedia(product?: Product): DraftMedia[] {
+  // Keys must be stable across server and client renders to avoid hydration
+  // mismatch. Media URLs are unique within a product, so use the URL as the key.
+  const withStableKey = (item: Omit<DraftMedia, "key">) => ({
+    ...item,
+    key: `media-${item.url}`,
+  });
   if (product?.media?.length) {
-    return product.media.map((item) => ({ ...item, key: draftKey() }));
+    return product.media.map(withStableKey);
   }
   if (product?.imageUrl) {
-    return [
-      {
-        key: draftKey(),
-        url: product.imageUrl,
-        kind: "IMAGE",
-        mimeType: "",
-        originalName: "",
-      },
-    ];
+    return [withStableKey({ url: product.imageUrl, kind: "IMAGE", mimeType: "", originalName: "" })];
   }
   return [];
 }
