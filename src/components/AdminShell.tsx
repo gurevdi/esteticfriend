@@ -22,7 +22,7 @@ export function AdminShell({
 }) {
   const pathname = usePathname();
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [now, setNow] = useState(() => new Date());
+  const [now, setNow] = useState<Date | null>(null);
   const [logoutPending, startLogout] = useTransition();
 
   useBodyScrollLock(drawerOpen);
@@ -32,6 +32,7 @@ export function AdminShell({
   }, [pathname]);
 
   useEffect(() => {
+    setNow(new Date());
     const id = window.setInterval(() => setNow(new Date()), 30_000);
     return () => window.clearInterval(id);
   }, []);
@@ -41,13 +42,15 @@ export function AdminShell({
 
   const clock = useMemo(
     () =>
-      now.toLocaleString("ru-RU", {
-        weekday: "short",
-        day: "2-digit",
-        month: "short",
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
+      now
+        ? now.toLocaleString("ru-RU", {
+            weekday: "short",
+            day: "2-digit",
+            month: "short",
+            hour: "2-digit",
+            minute: "2-digit",
+          })
+        : "",
     [now],
   );
 
@@ -164,7 +167,7 @@ export function AdminShell({
             </span>
             <p className="admin-topbar__page">{current?.label ?? "Админка"}</p>
           </div>
-          <time className="admin-topbar__clock" dateTime={now.toISOString()}>
+          <time className="admin-topbar__clock" dateTime={now?.toISOString() ?? ""}>
             {clock}
           </time>
           <Link href="/" className="admin-topbar__site" target="_blank">
